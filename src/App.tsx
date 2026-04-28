@@ -124,6 +124,32 @@ export default function App() {
     }
   };
 
+  const exportToJSON = () => {
+    if (!result) return;
+    const reportData = {
+      title: "Inclusive Language & Accessibility Audit Report",
+      timestamp: new Date().toISOString(),
+      url: source === AuditSource.URL ? url : null,
+      source: source === AuditSource.IMAGE ? 'UI Screenshot' : 'Website Structure',
+      platform,
+      additionalContext,
+      reportContent: result
+    };
+    const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+    saveAs(blob, `Audit_Report_${new Date().getTime()}.json`);
+  };
+
+  const exportToMd = () => {
+    if (!result) return;
+    const header = `# Inclusive Language & Accessibility Audit Report\n\n` +
+      `**Timestamp:** ${new Date().toLocaleString()}\n` +
+      (source === AuditSource.URL ? `**Audited URL:** ${url}\n` : `**Source:** UI Screenshot\n`) +
+      `**Platform:** ${platform}\n\n` +
+      `---\n\n`;
+    const blob = new Blob([header + result], { type: 'text/markdown' });
+    saveAs(blob, `Audit_Report_${new Date().getTime()}.md`);
+  };
+
   const exportToDocx = () => {
     if (!result) return;
 
@@ -694,6 +720,29 @@ export default function App() {
                         {result}
                       </ReactMarkdown>
                     </div>
+
+                    {/* Export Actions */}
+                    <div className="mt-12 pt-8 border-t border-slate-200 flex flex-wrap items-center gap-4">
+                      <div className="text-xs font-bold text-slate-400 uppercase tracking-widest w-full mb-2">Export Options</div>
+                      <button 
+                        onClick={exportToDocx}
+                        className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-colors shadow-sm active:scale-95"
+                      >
+                        Download DOCX
+                      </button>
+                      <button 
+                        onClick={exportToJSON}
+                        className="px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-lg hover:bg-slate-900 transition-colors shadow-sm active:scale-95"
+                      >
+                        Download JSON
+                      </button>
+                      <button 
+                        onClick={exportToMd}
+                        className="px-4 py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-lg hover:bg-slate-300 transition-colors shadow-sm active:scale-95"
+                      >
+                        Download Markdown
+                      </button>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -729,29 +778,8 @@ export default function App() {
           <span className="hidden sm:inline">Engine: v4.2-inclusive</span>
           <span className="hidden sm:inline font-mono">AI-Powered Auditing Tool</span>
         </div>
-        <div className="flex items-center gap-4">
-          <button 
-            disabled={!result}
-            onClick={exportToDocx}
-            className="text-[10px] text-white font-bold uppercase tracking-widest hover:text-blue-400 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            Export Full Report (.docx)
-          </button>
-          <div className="w-px h-3 bg-slate-700"></div>
-          <button 
-            disabled={!result}
-            onClick={copyToClipboard}
-            className="text-[10px] text-white font-bold uppercase tracking-widest hover:text-blue-400 transition-colors disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {copied ? (
-              <span className="text-emerald-400 flex items-center gap-1">
-                <CheckCircle2 size={10} />
-                Report Copied!
-              </span>
-            ) : (
-              "Copy Full Report"
-            )}
-          </button>
+        <div className="text-[10px] text-slate-400 font-medium hidden md:block">
+          Created using Google AI Studio, by Merlin Cheng. Version 1.0, Updated Apr 2026
         </div>
       </footer>
     </div>
