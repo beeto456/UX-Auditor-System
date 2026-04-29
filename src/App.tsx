@@ -126,17 +126,91 @@ export default function App() {
 
   const exportToJSON = () => {
     if (!result) return;
-    const reportData = {
-      title: "Inclusive Language & Accessibility Audit Report",
-      timestamp: new Date().toISOString(),
-      url: source === AuditSource.URL ? url : null,
-      source: source === AuditSource.IMAGE ? 'UI Screenshot' : 'Website Structure',
-      platform,
-      additionalContext,
-      reportContent: result
+
+    // Advanced Parser for structured JSON
+    const parseMarkdown = (markdown: string) => {
+      const findings: any[] = [];
+      const sections: { title: string; content: string }[] = [];
+      
+      // 1. Extract Table Data (Actionable Items)
+      // Matches rows like | text | issue | category | fix |
+      const tableRegex = /\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|/g;
+      let match;
+      let isFirstRow = true;
+      let isSecondRow = false; // The divider row |---|---|...
+
+      while ((match = tableRegex.exec(markdown)) !== null) {
+        if (isFirstRow) {
+          isFirstRow = false;
+          isSecondRow = true;
+          continue;
+        }
+        if (isSecondRow) {
+          isSecondRow = false;
+          continue;
+        }
+
+        const [_, original, issue, category, fix] = match.map(s => s.trim());
+        if (category.toLowerCase() !== 'category') { // Double check header safety
+          findings.push({
+            originalText: original,
+            issue: issue,
+            category: category,
+            recommendation: fix,
+            severity: issue.toLowerCase().includes('critical') || issue.toLowerCase().includes('blocking') ? 'High' : 'Medium'
+          });
+        }
+      }
+
+      // 2. Extract Key Sections
+      const headerMatches = markdown.split(/\n(?=[1-5]\.|#|#)/);
+      headerMatches.forEach(section => {
+        const lines = section.trim().split('\n');
+        if (lines.length > 0) {
+          sections.push({
+            title: lines[0].replace(/[#*]/g, '').trim(),
+            content: lines.slice(1).join('\n').trim()
+          });
+        }
+      });
+
+      // 3. Metrics
+      const positiveCount = (markdown.match(/✅/g) || []).length;
+      const concernCount = (markdown.match(/🚩/g) || []).length;
+      const totalChecks = positiveCount + concernCount;
+      const healthScore = totalChecks > 0 ? Math.round((positiveCount / totalChecks) * 100) : null;
+
+      return {
+        metrics: {
+          accessibilityHealthScore: healthScore,
+          positiveIndicators: positiveCount,
+          concernsIdentified: concernCount,
+          actionableItemsCount: findings.length
+        },
+        findings,
+        sections,
+        summary: sections[0]?.content.substring(0, 500) // Fallback summary
+      };
     };
+
+    const structuredData = parseMarkdown(result);
+
+    const reportData = {
+      reportType: "Accessibility & Inclusive Language Audit",
+      version: "1.0",
+      metadata: {
+        timestamp: new Date().toISOString(),
+        target: source === AuditSource.URL ? url : 'UI Screenshot',
+        sourceType: source,
+        platform: platform,
+        additionalContext: additionalContext || "None",
+      },
+      ...structuredData,
+      rawMarkdown: result // Keep raw for reference
+    };
+
     const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
-    saveAs(blob, `Audit_Report_${new Date().getTime()}.json`);
+    saveAs(blob, `Inclusive_Audit_Data_${new Date().getTime()}.json`);
   };
 
   const exportToMd = () => {
