@@ -25,7 +25,7 @@ export async function runAudit(imageBase64: string, mimeType: string, platform: 
         }
       ],
       config: {
-        temperature: 0.2,
+        temperature: 0.1,
       }
     });
 
@@ -63,7 +63,7 @@ export async function runUrlAudit(html: string, url: string, platform: Platform,
         }
       ],
       config: {
-        temperature: 0.2,
+        temperature: 0.1,
       }
     });
 
